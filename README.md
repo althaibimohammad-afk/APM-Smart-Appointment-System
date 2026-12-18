@@ -1,276 +1,220 @@
 <div align="center">
+APM — Smart Appointment Management System
+An Automated Appointment Booking & Management Platform
+A portfolio project demonstrating an end-to-end appointment booking and management system powered by n8n and SQLite.
 
-# APM — Smart Appointment Management System
-
-### An Automated Appointment Booking & Management Platform
-
-A complete appointment management demo built with n8n, SQLite, HTML, CSS, and JavaScript.
-
-<img src="screenshots/APM%20Smart%20Appointment%20Showcase.png" alt="APM Smart Appointment Management System" width="100%">
-
-**Portfolio Project · Workflow Automation · Full-Stack Application**
+<img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/APM%20Smart%20Appointment%20Showcase.png" alt="APM Smart Appointment Management System" width="100%">
+Portfolio Demo · Workflow Automation · Web Application · Database Integration
 
 </div>
+Overview
+APM (Appointment Management System) is a portfolio demonstration of an automation-driven appointment platform.
 
----
+It provides two separate interfaces:
 
-## Overview
+Customer Portal — customers can browse services, check availability, book appointments, retrieve their bookings, and request cancellations.
+Admin Dashboard — administrators can review appointments, manage customer and service records, and access reports and activity information.
+The backend operations are orchestrated by n8n, while SQLite provides persistent relational data storage.
 
-APM (Appointment Management System) is a portfolio project that demonstrates how workflow automation can power a complete appointment booking and management platform.
+Project scope: This is a locally demonstrated portfolio project, not a production-hosted commercial service.
 
-The system provides two separate web interfaces:
+System Architecture
+The system separates customer and administrative access paths. Requests are received by n8n webhooks, processed by the relevant workflows, and persisted in SQLite.
 
-- **Customer Portal:** Customers can explore services, check availability, book appointments, and manage their bookings.
-- **Admin Dashboard:** Administrators can manage appointments, customers, services, reports, and system activity.
+       CUSTOMER PORTAL              ADMIN DASHBOARD
+              |                            |
+              v                            v
+       Customer Webhook                 Admin API
+              |                            |
+              +-------------+--------------+
+                            |
+                            v
+                       n8n Workflows
+                            |
+              +-------------+-------------+
+              |             |             |
+              v             v             v
+         Booking Logic  Validation   Error Handling
+              |             |             |
+              +-------------+-------------+
+                            |
+                            v
+                     SQLite Database
+Customer Portal
+A dedicated customer-facing interface for exploring services and managing appointments.
 
-The backend is powered by **n8n**, while **SQLite** handles persistent data storage.
+Capabilities
+Browse available services.
+View service prices and durations.
+Check appointment availability.
+Book an appointment.
+Retrieve an existing appointment.
+Request appointment cancellation.
+Interface Preview
+Customer Home
 
-## System Architecture
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/01-customer-home.png" alt="APM Customer Portal Home" width="100%"> </p>
+Services and Pricing
 
-The application follows a simple automation-driven architecture:
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/02-customer-services.png" alt="APM Customer Services and Pricing" width="100%"> </p>
+Appointment Booking
 
-```text
-       CUSTOMER PORTAL          ADMIN DASHBOARD
-              │                       │
-              │                       │
-              ▼                       ▼
-       Customer Webhook          Admin API
-              │                       │
-              └──────────┬────────────┘
-                         │
-                         ▼
-                    n8n Workflows
-                         │
-              ┌──────────┼──────────┐
-              │          │          │
-              ▼          ▼          ▼
-           Booking    Validation   Error
-           Logic      & Processing Handling
-              │          │          │
-              └──────────┼──────────┘
-                         │
-                         ▼
-                    SQLite Database
-```
-
-## Customer Portal
-
-A dedicated interface designed to make appointment booking straightforward.
-
-### Main Features
-- Browse available services.
-- View service prices and durations.
-- Check appointment availability.
-- Book appointments.
-- Retrieve existing appointments.
-- Cancel bookings.
-
-### Screenshots
-
-**Customer Home**
-
-<img src="screenshots/01-customer-home.png" width="100%" alt="Customer Portal Home">
-
-**Available Services**
-
-<img src="screenshots/02-customer-services.png" width="100%" alt="Customer Services">
-
-**Appointment Booking**
-
-<img src="screenshots/03-customer-booking.png" width="100%" alt="Appointment Booking">
-
-## Admin Dashboard
-
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/03-customer-booking.png" alt="APM Appointment Booking Form" width="100%"> </p>
+Admin Dashboard
 A separate administrative workspace for managing appointment operations.
 
-### Main Features
-- Overview dashboard with appointment statistics.
-- Appointment search and management.
-- Customer records.
-- Service management.
-- Reports and operational activity.
-- Protected administrative API access.
+Capabilities
+Overview dashboard with appointment statistics.
+Search and review appointments.
+Update or cancel appointments.
+View customer records.
+Manage service records.
+Review reports and activity information.
+Access administrative operations through a protected API.
+Interface Preview
+Dashboard Overview
 
-### Screenshots
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/04-admin-dashboard.png" alt="APM Admin Dashboard Overview" width="100%"> </p>
+Appointment Management
 
-**Dashboard Overview**
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/05-admin-appointments.png" alt="APM Admin Appointment Management" width="100%"> </p>
+Service Management
 
-<img src="screenshots/04-admin-dashboard.png" width="100%" alt="Admin Dashboard">
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/06-admin-services.png" alt="APM Admin Service Management" width="100%"> </p>
+n8n Workflow Automation
+n8n acts as the workflow automation and API layer between the web interfaces and the SQLite database.
 
-**Appointment Management**
+The repository includes four exported workflows:
 
-<img src="screenshots/05-admin-appointments.png" width="100%" alt="Admin Appointments">
+Workflow	Responsibility
+APM - Smart Appointment Management System	Main customer operations, including customer creation, availability checks, appointment creation, updates, cancellations, and appointment lookup.
+APM - Admin API	Administrative operations through a protected API endpoint.
+APM - Error Handler	Centralized workflow error handling and activity logging.
+APM - Database Initialization	Initializes the database schema and supporting database objects.
+Main Workflow Preview
+<p align="center"> <img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/07-n8n-workflow.png" alt="APM n8n Main Workflow" width="100%"> </p>
+Automation Concepts Demonstrated
+Webhook-based request handling.
+API-style workflow routing.
+Appointment availability validation.
+Database read and write operations.
+Centralized error handling.
+Activity logging.
+Scheduled appointment reminder logic.
+Database Design
+The project uses SQLite with five main tables:
 
-**Service Management**
-
-<img src="screenshots/06-admin-services.png" width="100%" alt="Admin Services">
-
-## n8n Workflow Automation
-
-n8n acts as the backend automation and API layer, connecting the frontend interfaces to the database.
-
-The project includes four workflows:
-
-| Workflow | Description |
-|---|---|
-| APM - Smart Appointment Management System | Main customer operations, booking, availability, updates, cancellations, and appointment lookup. |
-| APM - Admin API | Handles administrative operations through a protected API endpoint. |
-| APM - Error Handler | Centralized workflow error handling and activity logging. |
-| APM - Database Initialization | Creates and initializes the database structure. |
-
-### Main Workflow
-
-<img src="screenshots/07-n8n-workflow.png" width="100%" alt="APM Main n8n Workflow">
-
-### Automation Capabilities
-
-- Webhook-based request handling.
-- Appointment creation and management.
-- Availability validation.
-- Database operations.
-- Error handling and activity logging.
-- Scheduled appointment reminder logic.
-
-## Database Design
-
-The application uses SQLite for structured data storage.
-
-The database includes five main tables:
-
-| Table | Purpose |
-|---|---|
-| `customers` | Customer information |
-| `services` | Available services, prices, and durations |
-| `appointments` | Appointment records and booking details |
-| `activity_logs` | System activity and error records |
-| `appointment_reminders` | Appointment reminder tracking |
-
-### Database Features
-- Relational data structure.
-- Foreign key relationships.
-- Appointment overlap prevention using database triggers.
-- Persistent storage through SQLite.
-
-## Service Catalogue
-
+Table	Purpose
+customers	Stores customer information.
+services	Stores service names, prices, and durations.
+appointments	Stores appointment and booking records.
+activity_logs	Records relevant system activity and errors.
+appointment_reminders	Tracks appointment reminder records.
+Database Features
+Relational data structure.
+Foreign key relationships.
+Database triggers to prevent overlapping appointments.
+Persistent local storage through SQLite.
+Demo Service Catalogue
 The demonstration database includes four example services:
 
-| Service | Duration | Price |
-|---|---:|---:|
-| Consultation | 30 minutes | 15 JOD |
-| Technical Support | 45 minutes | 20 JOD |
-| Maintenance | 60 minutes | 30 JOD |
-| Training Session | 90 minutes | 40 JOD |
+Service	Duration	Price
+Consultation	30 minutes	15 JOD
+Technical Support	45 minutes	20 JOD
+Maintenance	60 minutes	30 JOD
+Training Session	90 minutes	40 JOD
+These are sample values for demonstration purposes.
 
-## Technology Stack
-
-| Technology | Usage |
-|---|---|
-| n8n | Workflow automation and backend logic |
-| SQLite | Database management |
-| HTML5 | Frontend structure |
-| CSS3 | Interface styling |
-| JavaScript | Frontend functionality and API communication |
-| Docker Desktop | Local n8n environment |
-
-## Repository Structure
-
-```text
+Technology Stack
+Technology	Role
+n8n	Workflow automation, webhook endpoints, and backend orchestration
+SQLite	Relational database and persistent storage
+HTML5	Web interface structure
+CSS3	Layout and visual styling
+JavaScript	Frontend interactions and API communication
+Docker Desktop	Local n8n runtime environment
+Repository Structure
 APM-Smart-Appointment-System/
-│
-├── frontend/
-│   ├── customer-portal.html
-│   └── admin-dashboard.html
-│
-├── workflows/
-│   ├── APM - Smart Appointment Management System.json
-│   ├── APM - Admin API.json
-│   ├── APM - Error Handler.json
-│   └── APM - Database Initialization.json
-│
-├── database/
-│   └── appointment_system.db
-│
-├── screenshots/
-│   ├── APM Smart Appointment Showcase.png
-│   ├── 01-customer-home.png
-│   ├── 02-customer-services.png
-│   ├── 03-customer-booking.png
-│   ├── 04-admin-dashboard.png
-│   ├── 05-admin-appointments.png
-│   ├── 06-admin-services.png
-│   └── 07-n8n-workflow.png
-│
-└── README.md
-```
+|
++-- frontend/
+|   +-- customer-portal.html
+|   +-- admin-dashboard.html
+|
++-- workflows/
+|   +-- APM - Smart Appointment Management System.json
+|   +-- APM - Admin API.json
+|   +-- APM - Error Handler.json
+|   +-- APM - Database Initialization.json
+|
++-- database/
+|   +-- appointment_system.db
+|
++-- screenshots/
+|   +-- APM Smart Appointment Showcase.png
+|   +-- 01-customer-home.png
+|   +-- 02-customer-services.png
+|   +-- 03-customer-booking.png
+|   +-- 04-admin-dashboard.png
+|   +-- 05-admin-appointments.png
+|   +-- 06-admin-services.png
+|   +-- 07-n8n-workflow.png
+|
++-- README.md
+Local Setup
+The project was developed and demonstrated locally using n8n and SQLite.
 
-## Local Setup
+Requirements
+Docker Desktop.
+n8n (project development version: 2.44.6).
+SQLite support in the n8n environment.
+A modern web browser.
+Setup
+Start your local n8n instance.
 
-This project was developed and demonstrated locally using n8n and SQLite.
+Import the four workflow JSON files from the workflows/ directory.
 
-### Requirements
+Configure the required credentials in n8n.
 
-- Docker Desktop
-- n8n (Version 2.44.6)
-- SQLite support in the n8n environment
-- A modern web browser
+Make the SQLite database available inside the n8n container at:
 
-### Setup Steps
-
-1. Start your local n8n instance.
-2. Import the four workflow JSON files from the `workflows` directory.
-3. Configure the required n8n credentials.
-4. Make the SQLite database available to the n8n container at:
-
-```text
 /data/appointment_system.db
-```
+Ensure the database directory is mounted into the container and is writable by n8n.
 
-5. Configure the frontend webhook endpoints to match your local n8n instance.
-6. Open the customer portal or admin dashboard HTML file in your browser.
+Configure the frontend webhook endpoints to match your n8n instance.
 
-**Default local n8n address:**
+Open the relevant HTML file from frontend/ in a browser.
 
-```text
+Default local n8n address:
+
 http://localhost:5678
-```
+Imported workflows may require environment-specific adjustments, including credentials, webhook URLs, and database paths.
 
-Some environment-specific configuration may be required when importing the workflows into another n8n instance.
+Security Considerations
+Customer and administrator interfaces use separate access paths.
+Administrative API access is protected with Basic Authentication.
+Credentials should be configured inside n8n, not embedded in frontend files.
+Never commit API keys, passwords, OAuth tokens, or private credentials.
+A public deployment would require HTTPS, an explicit CORS origin policy, secure credential management, and production deployment configuration.
+Project Scope and Limitations
+APM is intended to demonstrate practical application development and workflow automation concepts in a local portfolio environment.
 
-## Security Considerations
-
-- Customer and administrator interfaces are separated.
-- Administrative API access uses Basic Authentication.
-- Credentials should be stored in n8n, not inside frontend files.
-- API keys, passwords, and private credentials must never be committed to the repository.
-- Public deployment requires HTTPS, appropriate CORS configuration, and production-ready credential management.
-
-## Project Scope
-
-APM is a portfolio and demonstration project designed to showcase practical skills in workflow automation, application integration, database management, and web development.
-
-It is a locally demonstrated system, not a production-hosted commercial service.
-
-## Key Skills Demonstrated
-
-- Workflow Automation with n8n.
-- Webhook and API Integration.
-- SQLite Database Design.
-- Frontend Development.
-- JavaScript and Data Processing.
-- Appointment Scheduling Logic.
-- Error Handling.
-- Authentication and Access Control.
-- System Integration and Architecture.
-
----
-
+It is not a publicly hosted production service.
+Reminder email delivery depends on valid credentials and configuration in the target n8n environment.
+Local webhook URLs and authentication settings must be adapted when running the project elsewhere.
+Skills Demonstrated
+Workflow automation with n8n.
+Webhook and API integration.
+SQLite database design and data persistence.
+Frontend development with HTML, CSS, and JavaScript.
+Appointment scheduling and availability logic.
+Database constraints and trigger-based validation.
+Workflow error handling and activity logging.
+Authentication and access separation.
+Integration of web interfaces, automation workflows, and a relational database.
 <div align="center">
+APM — Smart Appointment Management System
+Built with n8n · SQLite · HTML · CSS · JavaScript
 
-### APM — Smart Appointment Management System
-
-**Built with n8n · SQLite · HTML · JavaScript**
-
-*Automation-driven application development.*
+An automation-driven application development portfolio project.
 
 </div>
