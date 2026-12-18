@@ -1,0 +1,129 @@
+{
+  "name": "APM - Database Initialization",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a672c564-79a5-49d2-b9f9-2e5c03fdeff2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n    type,\n    name,\n    tbl_name\nFROM sqlite_master\nWHERE type IN ('table', 'trigger', 'index')\n  AND name NOT LIKE 'sqlite_%'\nORDER BY type, name;"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "349f17f6-0a05-4458-af62-5bed771af983",
+      "name": "Initialize Database - Schema",
+      "alwaysOutputData": false,
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "CREATE TABLE IF NOT EXISTS appointment_reminders (\n    reminder_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    appointment_id INTEGER NOT NULL,\n    reminder_type TEXT NOT NULL DEFAULT '24_hours',\n    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n    status TEXT NOT NULL DEFAULT 'Sent'\n        CHECK(status IN ('Sent','Failed')),\n    FOREIGN KEY(appointment_id) REFERENCES appointments(appointment_id),\n    UNIQUE(appointment_id, reminder_type)\n);"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        496,
+        0
+      ],
+      "id": "a4c58018-cb9a-4a79-8d35-757924719e27",
+      "name": "DB - Create Reminder Table.",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT COUNT(*) AS total_services,\n       COUNT(DISTINCT service_id) AS unique_services\nFROM services;"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        736,
+        0
+      ],
+      "id": "651e739e-45f4-4480-9818-50b692c8fa39",
+      "name": "Execute query",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Initialize Database - Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Database - Schema": {
+      "main": [
+        [
+          {
+            "node": "DB - Create Reminder Table.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Create Reminder Table.": {
+      "main": [
+        [
+          {
+            "node": "Execute query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "70f32a35-e7e9-4ce3-8cda-83734c2f51d3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e494043675bd5a8d320b5a79d1a73a97756bcad8265395f5b4250be86bf0f38"
+  },
+  "nodeGroups": [],
+  "id": "QH94HVi7aCo4e8o8",
+  "tags": []
+}

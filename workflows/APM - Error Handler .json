@@ -1,0 +1,65 @@
+{
+  "name": "APM - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f30307df-38ef-44b4-955a-520a8a2cd044",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "INSERT INTO activity_logs (appointment_id, action, details)\nVALUES (NULL, 'WORKFLOW_ERROR', $1);",
+        "replacementsJson": "={{ [\n  JSON.stringify({\n    workflow: $json.workflow?.name,\n    failedNode: $json.execution?.lastNodeExecuted,\n    error: $json.execution?.error?.message,\n    executionUrl: $json.execution?.url\n  })\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bdf350d1-05aa-43b7-9db8-02f14aa1dfc8",
+      "name": "DB - Log Workflow Error",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "DB - Log Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d2a978a2-af11-41ac-a999-89544cf97fc4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e494043675bd5a8d320b5a79d1a73a97756bcad8265395f5b4250be86bf0f38"
+  },
+  "nodeGroups": [],
+  "id": "wHmhSdCImxQvJ2U0",
+  "tags": []
+}

@@ -1,0 +1,1695 @@
+{
+  "name": "APM - Smart Appointment Management System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "appointment-system",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -2608,
+        1136
+      ],
+      "id": "90acb347-770c-45c1-9fc2-4695b433124f",
+      "name": "Webhook",
+      "webhookId": "edf8b8ba-2aff-41c7-b217-6ffe7db616b2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d33aa00d-702f-4bea-8e2c-c4566955aa27",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "check_availability",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Check Availability"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "5e4e89ac-94aa-43e8-a56f-b3edbe4fc833",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "create_appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Create Appointment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "5a2c910b-c44c-4f12-be41-c66551da63f5",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "cancel_appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cancel Appointment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1a5925fb-5347-495b-92bd-64954c72b137",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "get_appointment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Get Appointment"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Invalid Action"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -2384,
+        1040
+      ],
+      "id": "1a8319fe-32e8-4dca-9876-4f5d58a3f45f",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -3088,
+        1552
+      ],
+      "id": "58ac60cf-13c2-446f-ae12-c14c7ebfde8c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "INSERT INTO customers (\n    full_name,\n    email,\n    phone\n)\nVALUES ($1, $2, $3)\n\nON CONFLICT(email)\nDO UPDATE SET\n    full_name = excluded.full_name,\n    phone = excluded.phone\n\nRETURNING\n    customer_id,\n    full_name,\n    email,\n    phone,\n    created_at;",
+        "replacementsJson": "={{ [\n  $json.body.customer.full_name,\n  $json.body.customer.email,\n  $json.body.customer.phone\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1488,
+        -112
+      ],
+      "id": "f6d48359-1fd0-4297-9b34-e1860b56116c",
+      "name": "DB - Create or Update Customer",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n    s.service_id,\n    s.service_name,\n    s.duration,\n    s.price,\n    $2 AS appointment_date,\n    $3 AS start_time,\n    time($3, '+' || s.duration || ' minutes') AS end_time,\n\n    CASE\n        WHEN EXISTS (\n            SELECT 1\n            FROM appointments a\n            WHERE a.appointment_date = $2\n              AND a.status IN ('Pending', 'Confirmed')\n              AND $3 < a.end_time\n              AND time($3, '+' || s.duration || ' minutes') > a.start_time\n        )\n        THEN 0\n        ELSE 1\n    END AS is_available\n\nFROM services s\nWHERE s.service_id = $1\n  AND s.is_active = 1;",
+        "replacementsJson": "={{ [\n  $json.body.service_id,\n  $json.body.appointment_date,\n  $json.body.start_time\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -2160,
+        560
+      ],
+      "id": "5225ab01-0f43-4d8f-a4cf-97377e319b98",
+      "name": "DB - Check Appointment Availability",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "INSERT INTO customers (\n    full_name,\n    email,\n    phone\n)\nVALUES ($1, $2, $3)\n\nON CONFLICT(email)\nDO UPDATE SET\n    full_name = excluded.full_name,\n    phone = excluded.phone\n\nRETURNING\n    customer_id,\n    full_name,\n    email,\n    phone;",
+        "replacementsJson": "={{ [\n  $('Webhook').first().json.body.customer.full_name,\n  $('Webhook').first().json.body.customer.email,\n  $('Webhook').first().json.body.customer.phone\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        464
+      ],
+      "id": "5381ca9e-5c70-4d28-9792-216d6840ee29",
+      "name": "DB - Upsert Booking Customer",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "INSERT INTO appointments (\n    customer_id, service_id, appointment_date, start_time, end_time, status\n)\nSELECT c.customer_id, s.service_id, $2, $3, time($3, '+' || s.duration || ' minutes'), 'Confirmed'\nFROM customers c\nJOIN services s ON s.service_id = $1\nWHERE c.email = $4 AND s.is_active = 1;",
+        "replacementsJson": "={{ [\n  $('Webhook').first().json.body.service_id,\n  $('Webhook').first().json.body.appointment_date,\n  $('Webhook').first().json.body.start_time,\n  $('Webhook').first().json.body.customer.email\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1488,
+        464
+      ],
+      "id": "34ae73f1-b1cb-4099-a0b9-2a7ade1c8103",
+      "name": "DB - Insert Appointment",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "UPDATE appointments\nSET\n    appointment_date = $2,\n    start_time = $3,\n    end_time = (\n        SELECT time(\n            $3,\n            '+' || s.duration || ' minutes'\n        )\n        FROM services s\n        WHERE s.service_id = appointments.service_id\n    )\nWHERE appointment_id = $1\n  AND status IN ('Pending', 'Confirmed');",
+        "replacementsJson": "={{ [\n  $json.body.appointment_id,\n  $json.body.appointment_date,\n  $json.body.start_time\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        944
+      ],
+      "id": "69f51e5b-e162-4b17-967f-875f86d85ac6",
+      "name": "DB - Update Appointment",
+      "alwaysOutputData": true,
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "UPDATE appointments\nSET status = 'Cancelled'\nWHERE appointment_id = $1\n  AND status IN ('Pending', 'Confirmed')\n  AND EXISTS (SELECT 1 FROM customers c WHERE c.customer_id = appointments.customer_id AND lower(c.email) = lower($2));",
+        "replacementsJson": "={{ [ $('Webhook').first().json.body.appointment_id, $('Webhook').first().json.body.email ] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        1328
+      ],
+      "id": "8c9560de-e4b9-44de-a442-b2614ad0b335",
+      "name": "DB - Cancel Appointment",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n    a.appointment_id, a.appointment_date, a.start_time, a.end_time, a.status, a.created_at,\n    c.customer_id, c.full_name, c.email, c.phone,\n    s.service_id, s.service_name, s.duration, s.price\nFROM appointments a\nJOIN customers c ON a.customer_id = c.customer_id\nJOIN services s ON a.service_id = s.service_id\nWHERE a.appointment_id = $1 AND lower(c.email) = lower($2);",
+        "replacementsJson": "={{ [ $('Webhook').first().json.body.appointment_id, $('Webhook').first().json.body.email ] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        1712
+      ],
+      "id": "98e5ec96-a9fc-4f6a-8b41-6ebf4af540cf",
+      "name": "DB - Get Appointment Details",
+      "alwaysOutputData": true,
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n    a.appointment_id,\n    a.appointment_date,\n    a.start_time,\n    a.end_time,\n\n    c.full_name,\n    c.email,\n    c.phone,\n\n    s.service_name,\n    s.duration\n\nFROM appointments a\n\nJOIN customers c\n    ON a.customer_id = c.customer_id\n\nJOIN services s\n    ON a.service_id = s.service_id\n\nWHERE a.appointment_date = $1\n  AND a.status = 'Confirmed'\n\n  AND NOT EXISTS (\n      SELECT 1\n      FROM appointment_reminders r\n      WHERE r.appointment_id = a.appointment_id\n        AND r.reminder_type = '24_hours'\n        AND r.status = 'Sent'\n  );",
+        "replacementsJson": "={{ [   $now.setZone('Asia/Amman').plus({ days: 1 }).toFormat('yyyy-MM-dd') ] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -2864,
+        1552
+      ],
+      "id": "07d334e1-6907-435c-a156-ef0e9c4ff55b",
+      "name": "DB - Get Upcoming Appointments",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3aab8927-9e5c-432a-b6f8-200fccba1cad",
+              "leftValue": "={{ $json.appointment_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -2640,
+        1552
+      ],
+      "id": "efa11f84-ca20-49fe-ac54-ffcf6424fb89",
+      "name": "IF - Appointments Found"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Appointment Reminder - APM",
+        "message": "=<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #ddd; border-radius: 10px;\">      <h2 style=\"color: #2563eb;\">         Appointment Reminder     </h2>      <p>Hello {{ $json.full_name }},</p>      <p>         This is a friendly reminder that you have an upcoming appointment.     </p>      <div style=\"background: #f3f4f6; padding: 20px; border-radius: 8px;\">          <p><strong>Service:</strong> {{ $json.service_name }}</p>          <p><strong>Date:</strong> {{ $json.appointment_date }}</p>          <p><strong>Time:</strong> {{ $json.start_time }}</p>          <p><strong>Duration:</strong> {{ $json.duration }} minutes</p>          <p><strong>Appointment ID:</strong> {{ $json.appointment_id }}</p>      </div>      <p>         Please contact us if you need to make any changes.     </p>      <p>Thank you for choosing our service.</p>      <hr>      <small style=\"color: #777;\">         APM - Smart Appointment Management System     </small>  </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -3120,
+        1776
+      ],
+      "id": "d6fb53a8-9fb7-4fb5-8c01-430567afe4dd",
+      "name": "Email - Send Appointment Reminder",
+      "webhookId": "b994313c-3fba-4785-87b8-9f45d218cc99",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9r80o6teXWaFQqoq",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "INSERT OR IGNORE INTO appointment_reminders (\n    appointment_id,\n    reminder_type,\n    status\n)\nVALUES (\n    $1,\n    '24_hours',\n    'Sent'\n);",
+        "replacementsJson": "={{ [\n  $('DB - Get Upcoming Appointments').item.json.appointment_id\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -2848,
+        1776
+      ],
+      "id": "6ba286b6-f550-4d84-8519-c8e79b6bcf58",
+      "name": "DB - Mark Reminder as Sent",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Scedule ",
+        "height": 480,
+        "width": 808,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3232,
+        1504
+      ],
+      "typeVersion": 1,
+      "id": "05252ce3-31d6-44c8-b4d8-52a760daa683",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n  COUNT(*) AS total_appointments,\n  COALESCE(SUM(status='Pending'),0) AS pending_appointments,\n  COALESCE(SUM(status='Confirmed'),0) AS confirmed_appointments,\n  COALESCE(SUM(status='Cancelled'),0) AS cancelled_appointments,\n  COALESCE(SUM(status='Completed'),0) AS completed_appointments,\n  (SELECT COUNT(DISTINCT customer_id) FROM appointments) AS unique_customers,\n  COALESCE((SELECT json_group_array(json_object('id',d.appointment_id,'customer_id',d.customer_id,'service_id',d.service_id,'name',d.full_name,'email',d.email,'phone',d.phone,'service',d.service_name,'date',d.appointment_date,'time',d.start_time,'end_time',d.end_time,'status',d.status,'duration',d.duration,'price',d.price)) FROM (SELECT a.appointment_id,a.customer_id,a.service_id,c.full_name,c.email,c.phone,s.service_name,a.appointment_date,a.start_time,a.end_time,a.status,s.duration,s.price FROM appointments a JOIN customers c ON c.customer_id=a.customer_id JOIN services s ON s.service_id=a.service_id ORDER BY a.appointment_date DESC,a.start_time DESC) AS d),'[]') AS appointments_json,\n  COALESCE((SELECT json_group_array(json_object('id',d.customer_id,'name',d.full_name,'email',d.email,'phone',d.phone,'bookings',d.booking_count)) FROM (SELECT c.customer_id,c.full_name,c.email,c.phone,COUNT(a.appointment_id) AS booking_count FROM customers c LEFT JOIN appointments a ON a.customer_id=c.customer_id GROUP BY c.customer_id ORDER BY c.full_name) AS d),'[]') AS customers_json,\n  COALESCE((SELECT json_group_array(json_object('id',d.service_id,'name',d.service_name,'duration',d.duration,'price',d.price,'is_active',d.is_active)) FROM (SELECT service_id,service_name,duration,price,is_active FROM services ORDER BY service_id) AS d),'[]') AS services_json,\n  COALESCE((SELECT json_group_array(json_object('id',d.log_id,'appointment_id',d.appointment_id,'action',d.action,'details',d.details,'created_at',d.created_at)) FROM (SELECT log_id,appointment_id,action,details,created_at FROM activity_logs ORDER BY log_id DESC LIMIT 25) AS d),'[]') AS activity_json\nFROM appointments;"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1488,
+        2000
+      ],
+      "id": "0180c1af-aaeb-4d76-97b7-6b840981503d",
+      "name": "DB - Generate Appointment Reports",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode ?? 200 }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1040,
+        1040
+      ],
+      "id": "4d710854-51ba-439f-b872-d7dd27b9a32b",
+      "name": "API - Return Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b23d55ed-f5b8-4b89-b5c0-ba55b57e451c",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "4bdc30d5-a356-4248-947b-a941ad1e590f",
+              "name": "error",
+              "value": "INVALID_ACTION",
+              "type": "string"
+            },
+            {
+              "id": "b4dcc73f-393d-4bd0-b6d4-826fb9b22f2a",
+              "name": "message",
+              "value": "The requested action is not supported.",
+              "type": "string"
+            },
+            {
+              "id": "1503c881-a609-482e-851b-83c4652ca3c7",
+              "name": "statusCode",
+              "value": 400,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        2192
+      ],
+      "id": "9da06c3f-76e2-4418-9f11-2330da23bfc0",
+      "name": "API - Build Invalid Action Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0ea1ea7e-eb60-4bc1-8acb-98a1aa3f481a",
+              "leftValue": "={{ $json.is_available }}",
+              "rightValue": "1",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1936,
+        560
+      ],
+      "id": "e1b93247-215e-4726-a0ff-e3dddf421583",
+      "name": "IF - Appointment Available"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5cd7638a-d02b-4c1b-85e8-3343a49c4dca",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "2486f22f-8b45-491c-9167-0143adde82ce",
+              "name": "error",
+              "value": "APPOINTMENT_UNAVAILABLE",
+              "type": "string"
+            },
+            {
+              "id": "32f98500-124e-44d1-963c-77e54462725b",
+              "name": "message",
+              "value": "This appointment time is unavailable. Please choose another time.",
+              "type": "string"
+            },
+            {
+              "id": "e05ba133-681e-4d24-b11f-4ec5d0792e90",
+              "name": "statusCode",
+              "value": 409,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        656
+      ],
+      "id": "ed1c3a83-1442-45eb-80bc-ec1c9c822f10",
+      "name": "API - Build Unavailable Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff96a04a-338b-4b98-b122-7098f7c5e9b9",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "b284eed5-b916-4b53-8fb1-9eeb28bd9fe7",
+              "name": "message",
+              "value": "Appointment booked successfully",
+              "type": "string"
+            },
+            {
+              "id": "ebe896b6-4497-449f-98ad-b7bf93470f60",
+              "name": "appointment",
+              "value": "={{ { appointment_id: $('DB - Insert Appointment').first().json.lastInsertRowid, service_id: $('Webhook').first().json.body.service_id, appointment_date: $('Webhook').first().json.body.appointment_date, start_time: $('Webhook').first().json.body.start_time, end_time: $('DB - Check Appointment Availability').first().json.end_time, status: 'Confirmed' } }}",
+              "type": "object"
+            },
+            {
+              "id": "c83614f4-312b-4fbb-ab05-50ca76754e6a",
+              "name": "statusCode",
+              "value": 201,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        464
+      ],
+      "id": "f9d08da4-c603-4f58-987f-505a3c6fe8f5",
+      "name": "API - Build Appointment Success Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7468f9e4-d17f-4913-9af2-46a7e586b4aa",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "fd84ab02-9627-4788-a29e-14154f3be012",
+              "name": "message",
+              "value": "Appointment updated successfully",
+              "type": "string"
+            },
+            {
+              "id": "405d43f5-178c-4007-938a-34ede78a36a5",
+              "name": "appointment_id",
+              "value": "={{ $('Webhook').first().json.body.appointment_id }}",
+              "type": "number"
+            },
+            {
+              "id": "3c9adfaf-0779-4988-a590-4a55a58eab24",
+              "name": "appointment_date",
+              "value": "={{ $('Webhook').first().json.body.appointment_date }}",
+              "type": "string"
+            },
+            {
+              "id": "c1da3b03-1b6d-4b97-949d-4011bf3d7d93",
+              "name": "start_time",
+              "value": "={{ $('Webhook').first().json.body.start_time }}",
+              "type": "string"
+            },
+            {
+              "id": "6674935c-93a9-4738-bae4-d97f74d845c1",
+              "name": "end_time",
+              "value": "={{ $json.end_time }}",
+              "type": "string"
+            },
+            {
+              "id": "d16c0ae0-36eb-4472-be73-69987df1c224",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "0a546fd7-8473-4975-8e8b-24e36273c013",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        848
+      ],
+      "id": "a492ad97-5ec5-4281-9c04-29e2c7a0f5eb",
+      "name": "API - Build Update Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9b114c1-2b8e-427d-8ee4-0a19f92673c3",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "322661eb-bbd0-4964-9db3-521169db51b5",
+              "name": "message",
+              "value": "Appointment cancelled successfully",
+              "type": "string"
+            },
+            {
+              "id": "ada61f49-2461-44a2-a385-7068868c62a7",
+              "name": "appointment_id",
+              "value": "={{ $('Webhook').first().json.body.appointment_id }}",
+              "type": "number"
+            },
+            {
+              "id": "28f02e7a-636e-4e55-9836-191117acf802",
+              "name": "status",
+              "value": "Cancelled",
+              "type": "string"
+            },
+            {
+              "id": "c145f5d0-1797-439f-85cf-59c8c31aff24",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        1232
+      ],
+      "id": "5af978b4-738a-48cd-8691-e0ddcf1aa393",
+      "name": "API - Build Cancel Response"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "databasePathOverride": "/data/appointment_system.db",
+        "query": "SELECT\n    s.service_id,\n    s.service_name,\n    s.duration,\n    s.price,\n    $2 AS appointment_date,\n    $3 AS start_time,\n    time($3, '+' || s.duration || ' minutes') AS end_time,\n\n    CASE\n        WHEN EXISTS (\n            SELECT 1\n            FROM appointments a\n            WHERE a.appointment_date = $2\n              AND a.status IN ('Pending', 'Confirmed')\n              AND $3 < a.end_time\n              AND time($3, '+' || s.duration || ' minutes') > a.start_time\n        )\n        THEN 0\n        ELSE 1\n    END AS is_available\n\nFROM services s\nWHERE s.service_id = $1\n  AND s.is_active = 1;",
+        "replacementsJson": "={{ [\n  $json.body.service_id,\n  $json.body.appointment_date,\n  $json.body.start_time\n] }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        176
+      ],
+      "id": "009db5ad-3008-458a-999e-2af117d61203",
+      "name": "DB - Check Availability Request",
+      "credentials": {
+        "sqliteApi": {
+          "id": "IHupv7eqdMPWkX7f",
+          "name": "Appointment SQLite"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b6268489-dc4f-4532-b1b3-2a66ef1eae98",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "9c2b702a-760e-4e75-b915-001ab10e441e",
+              "name": "available",
+              "value": "={{ $json.is_available === 1 }}",
+              "type": "boolean"
+            },
+            {
+              "id": "0168f82f-7aa1-4aaf-b0f3-b646011aed00",
+              "name": "service_name",
+              "value": "={{ $json.service_name }}",
+              "type": "string"
+            },
+            {
+              "id": "83049ec3-c832-4266-a455-3fa99b211c03",
+              "name": "duration",
+              "value": "={{ $json.duration }}",
+              "type": "number"
+            },
+            {
+              "id": "d56e68be-4c7d-4551-83a5-918b47d66b8c",
+              "name": "price",
+              "value": "={{ $json.price }}",
+              "type": "number"
+            },
+            {
+              "id": "6d63a8ba-2b18-420f-aafa-0dfeb1d909eb",
+              "name": "appointment_date",
+              "value": "={{ $json.appointment_date }}",
+              "type": "string"
+            },
+            {
+              "id": "748246af-c6cd-4e06-b2c7-997fee30ad7e",
+              "name": "start_time",
+              "value": "={{ $json.start_time }}",
+              "type": "string"
+            },
+            {
+              "id": "a6fc26a0-b54a-45c4-99e2-e3b859ac0fff",
+              "name": "end_time",
+              "value": "={{ $json.end_time }}",
+              "type": "string"
+            },
+            {
+              "id": "c4640c98-30ad-4666-8f60-b0a88ec9efea",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        80
+      ],
+      "id": "97f08d84-cee0-4fba-9e89-8a7a9d582132",
+      "name": "API - Build Availability Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b8ee5347-b72d-4225-b1f0-bba8042d0708",
+              "leftValue": "={{ $json.changes }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1488,
+        944
+      ],
+      "id": "da163bf6-67e6-41f9-9cd8-6ce304ea0303",
+      "name": "IF - Appointment Found."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b752c419-01a1-4890-b5b7-9f399afe61d8",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "2f744bb9-e34f-41dd-8834-c47fcbf80afe",
+              "name": "error",
+              "value": "APPOINTMENT_NOT_FOUND",
+              "type": "string"
+            },
+            {
+              "id": "9d723d14-f215-4fc4-aba0-a94dfd264fab",
+              "name": "message",
+              "value": "Appointment not found or cannot be updated.",
+              "type": "string"
+            },
+            {
+              "id": "543ccf51-e9f9-470b-854b-39e8590c640d",
+              "name": "statusCode",
+              "value": 404,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        1040
+      ],
+      "id": "af4a6ad4-e221-4bf8-9d05-32c6663e3342",
+      "name": "API - Build Update Error Response."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4178b5ef-afd2-4edd-a16c-977470b2e714",
+              "leftValue": "={{ $json.changes }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1488,
+        1328
+      ],
+      "id": "c66d0611-7085-4e6b-bb1f-dbce3811debd",
+      "name": "IF - Cancellation Found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e64aa577-38ba-415a-9d69-e689ed5cc13d",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a0a67c66-00d6-4683-9724-2570d85bc568",
+              "name": "error",
+              "value": "CANCELLATION_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "0ebd0846-aae0-4db9-a28e-b405e8d07080",
+              "name": "message",
+              "value": "Appointment not found or cannot be cancelled.",
+              "type": "string"
+            },
+            {
+              "id": "1f428edf-7a25-4545-9645-006810ca5080",
+              "name": "statusCode",
+              "value": 404,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        1424
+      ],
+      "id": "aee7768e-1126-4e15-80ab-84408bd20b09",
+      "name": "API - Build Cancel Error Response."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "49a2c1f0-20ad-4504-9afd-113c79c4e2c5",
+              "leftValue": "={{ $json.appointment_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1488,
+        1712
+      ],
+      "id": "faeaf4c9-8a0b-4b35-9b1c-d8fe69218ce1",
+      "name": "IF - Appointment Found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5fe708f8-4fbc-40ed-adb8-4820f5bedaf9",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cbb3bc07-9a80-41f2-a933-b5c80a4a5105",
+              "name": "error",
+              "value": "APPOINTMENT_NOT_FOUND",
+              "type": "string"
+            },
+            {
+              "id": "8bc5a0c1-ce58-4de4-a1b5-0543fd917103",
+              "name": "message",
+              "value": "Appointment not found.",
+              "type": "string"
+            },
+            {
+              "id": "691b4996-c1c6-44a0-9150-f5c5d3b7b7fc",
+              "name": "statusCode",
+              "value": 404,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        1808
+      ],
+      "id": "64f14d46-282a-48ce-bc40-a7746abd5f38",
+      "name": "API - Build Appointment Not Found Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ab149d29-1d28-449f-84ca-b53eeb2989e0",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "09721382-ccd1-4b77-b858-1e1b303525d6",
+              "name": "report",
+              "value": "={{ $json }}",
+              "type": "object"
+            },
+            {
+              "id": "4dc6fd90-2e9c-4030-ba28-afa766dab756",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        2000
+      ],
+      "id": "3bf3c603-36ef-4a2a-ad6e-48c1fb7dd79d",
+      "name": "API - Build Reports Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0869063-c297-4951-94d8-56faf6c3aa27",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "db6d1a06-cd10-48b3-b846-ea91edd53d63",
+              "name": "message",
+              "value": "Customer created or updated successfully.",
+              "type": "string"
+            },
+            {
+              "id": "8f4386d6-7b38-47c8-9183-b878865cc7a7",
+              "name": "customer",
+              "value": "={{ $json }}",
+              "type": "object"
+            },
+            {
+              "id": "2527eb52-2909-4664-9ba7-759660b77b66",
+              "name": "statusCode",
+              "value": 201,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        -112
+      ],
+      "id": "c0a07802-5690-485c-9224-4222e77a14d5",
+      "name": "API - Build Customer Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24039e2f-35ad-49f9-840f-c9feac392b11",
+              "name": "success",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "78fb4242-4a41-4762-ae73-c51d06fefbac",
+              "name": "appointment",
+              "value": "={{ $json }}",
+              "type": "object"
+            },
+            {
+              "id": "b7b782b2-8530-45a9-b682-19dc0ee4b48c",
+              "name": "statusCode",
+              "value": 200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        1616
+      ],
+      "id": "30757c40-0389-4078-8157-9071fae12a0c",
+      "name": "API - Build Appointment Details Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7484122b-4c72-4dae-a6c6-5539189e5162",
+              "leftValue": "={{ $json.service_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1488,
+        176
+      ],
+      "id": "f55a61d6-f7df-417d-817c-2deda9fb01af",
+      "name": "IF - Service Found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d43173e1-30d7-49bc-8028-b9dfe24d70e4",
+              "name": "success",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "172c0fc6-cf5f-4c0c-8b91-a6ad4095033d",
+              "name": "error",
+              "value": "SERVICE_NOT_FOUND",
+              "type": "string"
+            },
+            {
+              "id": "2700fa2e-4d4e-487b-b0bc-5d9c1f6e2761",
+              "name": "message",
+              "value": "The requested service does not exist or is inactive.",
+              "type": "string"
+            },
+            {
+              "id": "22ba378e-9f98-4768-8684-b8832c3bac0c",
+              "name": "statusCode",
+              "value": 404,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1264,
+        272
+      ],
+      "id": "e1a5359b-11ff-4871-958e-b8e4ff93df8c",
+      "name": "API - Build Service Not Found Response"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "DB - Check Availability Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB - Check Appointment Availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB - Cancel Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB - Get Appointment Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Invalid Action Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Upsert Booking Customer": {
+      "main": [
+        [
+          {
+            "node": "DB - Insert Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "DB - Get Upcoming Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Get Upcoming Appointments": {
+      "main": [
+        [
+          {
+            "node": "IF - Appointments Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Appointments Found": {
+      "main": [
+        [
+          {
+            "node": "Email - Send Appointment Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email - Send Appointment Reminder": {
+      "main": [
+        [
+          {
+            "node": "DB - Mark Reminder as Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Create or Update Customer": {
+      "main": [
+        [
+          {
+            "node": "API - Build Customer Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Check Appointment Availability": {
+      "main": [
+        [
+          {
+            "node": "IF - Appointment Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Insert Appointment": {
+      "main": [
+        [
+          {
+            "node": "API - Build Appointment Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Update Appointment": {
+      "main": [
+        [
+          {
+            "node": "IF - Appointment Found.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Cancel Appointment": {
+      "main": [
+        [
+          {
+            "node": "IF - Cancellation Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Get Appointment Details": {
+      "main": [
+        [
+          {
+            "node": "IF - Appointment Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Generate Appointment Reports": {
+      "main": [
+        [
+          {
+            "node": "API - Build Reports Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Invalid Action Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Appointment Available": {
+      "main": [
+        [
+          {
+            "node": "DB - Upsert Booking Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Unavailable Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Unavailable Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Appointment Success Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Update Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Cancel Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB - Check Availability Request": {
+      "main": [
+        [
+          {
+            "node": "IF - Service Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Availability Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Appointment Found.": {
+      "main": [
+        [
+          {
+            "node": "API - Build Update Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Update Error Response.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Update Error Response.": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Cancellation Found": {
+      "main": [
+        [
+          {
+            "node": "API - Build Cancel Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Cancel Error Response.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Cancel Error Response.": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Appointment Found": {
+      "main": [
+        [
+          {
+            "node": "API - Build Appointment Details Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Appointment Not Found Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Appointment Not Found Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Reports Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Customer Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Appointment Details Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Service Found": {
+      "main": [
+        [
+          {
+            "node": "API - Build Availability Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Build Service Not Found Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Build Service Not Found Response": {
+      "main": [
+        [
+          {
+            "node": "API - Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "wHmhSdCImxQvJ2U0",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "timezone": "Asia/Amman"
+  },
+  "versionId": "a2578816-ac7c-4726-8527-dc1865bd1682",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e494043675bd5a8d320b5a79d1a73a97756bcad8265395f5b4250be86bf0f38"
+  },
+  "nodeGroups": [],
+  "id": "fWl4AO40tPuFudPN",
+  "tags": []
+}
