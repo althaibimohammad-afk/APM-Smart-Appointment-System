@@ -6,7 +6,9 @@
 
 A portfolio project demonstrating an end-to-end appointment booking and management system powered by n8n and SQLite.
 
-<img src="https://raw.githubusercontent.com/althaibimohammad-afk/APM-Smart-Appointment-System/main/screenshots/APM%20Smart%20Appointment%20Showcase.png" alt="APM Smart Appointment Management System" width="100%">
+<p align="center">
+  <img src="https://github.com/althaibimohammad-afk/APM-Smart-Appointment-System/blob/main/screenshots/APM%20Smart%20Appointment%20Showcase.png?raw=true" alt="APM Smart Appointment Management System" width="100%">
+</p>
 
 **Portfolio Demo · Workflow Automation · Web Application · Database Integration**
 
