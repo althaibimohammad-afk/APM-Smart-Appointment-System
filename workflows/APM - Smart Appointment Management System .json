@@ -350,7 +350,7 @@
               "leftValue": "={{ $json.appointment_id }}",
               "rightValue": "",
               "operator": {
-                "type": "string",
+                "type": "number",
                 "operation": "notEmpty",
                 "singleValue": true
               }
